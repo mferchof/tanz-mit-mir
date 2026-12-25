@@ -1,0 +1,452 @@
+/* Tanzansicht für Probe und Üben (Prototyp „Laufband“): dunkel wie eine Bühne.
+   Oben Name und Fokus, darunter Umschalter und Lage, in der Mitte groß Video, Aufstellung oder Teile. Unten immer das
+   Pult: Überblick, Laufband, Teile als Tasten, „Nochmal“, −5, Abspielen, +5. Bearbeiten öffnet sich direkt
+   darüber. Ab 900 px Breite stehen Video, Aufstellung und Teile nebeneinander. */
+.probe-ansicht {
+  --p-boden: #22262c; --p-flaeche: #2b3038; --p-linie: #3a414b; --p-grau: #8a93a0; --p-kreide: #c9cfd6; --p-text: #eef1f4;
+  --p-fehlt: #59616d; --p-warntext: #ff9a9f; --p-gut: #5fd38a; --p-tief: #1a1d22; --p-video: #b79cff;
+  position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--p-boden); color: var(--p-text);
+  font: 400 16px/1.35 var(--text);
+}
+:where(.probe-ansicht button) { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; color: inherit; }
+.probe-ansicht [hidden] { display: none !important; }
+/* Nur über die Ränder festgemacht, ohne Höhe: Als Web-App am iPhone (Statusleiste durchsichtig) ist 100dvh um die
+   Statusleiste zu kurz, darunter blieb ein heller Streifen. Der Seitenhintergrund wird dunkel, sonst blendet iOS
+   hinter der Uhrzeit und am unteren Rand ins Helle über. */
+html.probe-offen, html.probe-offen body { background: #22262c; overflow: hidden; }
+
+/* Kopf */
+.pr-kopf { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: calc(0.3rem + env(safe-area-inset-top)) 0.7rem 0.3rem; }
+/* Web-App vom Home-Bildschirm, hochkant: iOS legt unter die Statusleiste eine Unschärfe, die etwas tiefer reicht als
+   der freigehaltene Rand. Der Kopf beginnt deshalb darunter (Wunsch Nutzer 21.12.2026: „oben etwas mehr Luft“, auf Wunsch noch etwas mehr: 1,4 → 2,2 rem). */
+@media (display-mode: standalone) and (orientation: portrait) {
+  .pr-kopf { padding-top: calc(2.2rem + env(safe-area-inset-top)); }
+}
+.pr-kopf h1 { flex: 1; min-width: 0; font: 700 1.45rem/1.1 var(--schmal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-zurueck { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 0.3rem; color: var(--p-kreide); font: 700 1.1rem var(--schmal); }
+.pr-zurueck svg { width: 22px; height: 22px; }
+/* Fokus: „Alle“ oder eine Person */
+.pr-fokus { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 46px; max-width: 46%; padding: 0 0.8rem; border-radius: 999px; border: 2px solid var(--p-linie); text-align: left; }
+.pr-fokus.person { padding-left: 0.3rem; border-color: var(--akzent); }
+.pr-fokus-text { min-width: 0; font: 700 1.15rem/1 var(--schmal); }
+.pr-fokus-text b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
+.pr-fokus-text small { display: block; font: 600 0.9rem/1 var(--schmal); color: var(--p-warntext); white-space: nowrap; }
+.pr-fokus > svg { flex: none; width: 12px; height: 8px; color: var(--p-kreide); }
+.pr-fokus .pr-kreis { flex: none; position: relative; transform: none; --d: 34px; border-width: 2px; }
+.pr-menue-knopf { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--p-kreide); }
+.pr-menue-knopf svg { width: 24px; height: 24px; }
+
+/* Klebeband mit dem Namen eines Teils */
+.pr-band {
+  display: inline-block; max-width: 100%; padding: 0.3rem 0.75rem 0.25rem; background: var(--klebeband); color: var(--tinte);
+  font: 700 1.22rem/1.05 var(--schmal); overflow-wrap: anywhere;
+  clip-path: polygon(0 6%, 2% 0, 98% 4%, 100% 0, 99% 52%, 100% 100%, 97% 95%, 2% 100%, 0 96%, 1% 50%);
+}
+
+/* Umschalter: zeigt, was zur Stelle in der Musik passt */
+.pr-leiste { flex: none; display: flex; gap: 0.5rem; margin: 0 0.8rem; }
+.pr-reiter { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 12px; background: var(--p-tief); }
+.pr-reiter button { min-height: 40px; border-radius: 9px; color: var(--p-kreide); font: 700 1.12rem var(--schmal); }
+/* Unsichtbar größere Tippfläche (mindestens 44 px hoch), das Aussehen bleibt */
+.pr-reiter button, .pr-chip { position: relative; }
+.pr-reiter button::after { content: ""; position: absolute; inset: -3px 0; }
+.pr-chip::after { content: ""; position: absolute; inset: -4px 0; }
+.pr-reiter button[aria-pressed="true"] { background: var(--p-text); color: var(--tinte); }
+/* „+“: an der aktuellen Stelle hinzufügen; am großen Bildschirm mit Text im Kopf */
+.pr-plus { flex: none; width: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border-radius: 12px; background: var(--p-flaeche); color: var(--p-text); font: 700 1.15rem var(--schmal); }
+.pr-plus svg { width: 22px; height: 22px; }
+.pr-dazu { display: none; }
+.pr-plus.breit { display: none; width: auto; height: 46px; padding: 0 1rem 0 0.7rem; border-radius: 999px; }
+
+/* Lage: welche Aufstellung, was danach kommt, rechts die Zeit */
+.pr-lage { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 0.8rem; padding: 0.35rem 0.9rem 0.4rem; }
+.pr-lage strong { font: 700 1.6rem/1.1 var(--schmal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-lage small { justify-self: end; color: var(--p-grau); font: 600 1rem var(--schmal); }
+.pr-jetzt { justify-self: end; font: 700 1.6rem/1.1 var(--schmal); font-variant-numeric: tabular-nums; }
+.pr-danach { color: var(--p-kreide); font: 600 1.1rem var(--schmal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-danach.laufen { justify-self: start; max-width: 100%; margin-top: 0.15rem; padding: 0 0.45rem; border-radius: 4px; line-height: 1.08; background: var(--rot); color: #fff; font-weight: 700; }
+/* Fokus auf eine Person: was sie hier tun muss */
+.pr-mein {
+  grid-column: 1 / -1; margin-top: 0.25rem; padding: 0.15rem 0.5rem; border-left: 4px solid var(--akzent); background: rgba(255, 107, 115, 0.14);
+  font: 700 1.1rem/1.2 var(--schmal); color: var(--p-text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* „Ändern“ am Bild: Aufstellung oder Video umbenennen, verschieben, löschen */
+.pr-ecke { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 3; min-height: 44px; padding: 0 0.9rem; border-radius: 12px; background: rgba(26, 29, 34, 0.78); box-shadow: inset 0 0 0 2px var(--p-linie); color: var(--p-text); font: 700 1.05rem var(--schmal); }
+.fenster-offen :is(.pr-ecke, .pr-gross) { display: none; }
+/* Bild groß: Knopf oben links am Bild; Antippen des Bildes tut dasselbe */
+.pr-gross { position: absolute; top: 0.4rem; left: 0.4rem; z-index: 3; width: 44px; height: 44px; border-radius: 12px; background: rgba(26, 29, 34, 0.78); box-shadow: inset 0 0 0 2px var(--p-linie); color: var(--p-text); display: grid; place-items: center; }
+.pr-gross svg { width: 22px; height: 22px; }
+.pr-gross .z-zu, .bild-gross .pr-gross .z-auf { display: none; }
+.bild-gross .pr-gross .z-zu { display: block; }
+/* Ton aus der Musik oder aus dem Video */
+.pr-ohneton { position: absolute; top: 0.4rem; left: 0.4rem; z-index: 3; padding: 0.35rem 0.7rem; border-radius: 10px; background: rgba(26, 29, 34, 0.78); font: 700 1.05rem var(--schmal); color: var(--p-kreide); }
+.pr-haken { display: flex; align-items: center; gap: 0.7rem; min-height: 44px; font-weight: 600; }
+.pr-haken input { width: 24px; height: 24px; flex: none; accent-color: var(--rot); }
+
+/* Mitte: Video, Aufstellung oder Teile, so groß wie möglich */
+.pr-bilder { flex: 1 1 0; min-height: 90px; display: grid; gap: 0.7rem; padding: 0 0.8rem 0.5rem; }
+.pr-bild { position: relative; min-width: 0; min-height: 0; display: flex; border-radius: 12px; overflow: hidden; background: var(--p-tief); }
+.pr-bild.vid { flex-direction: column; }
+.probe-ansicht[data-reiter="teile"] .pr-kachel { min-height: 48px; }
+.pr-film { position: relative; flex: 1 1 0; min-height: 0; }
+.pr-bild video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* Jedes Video hat seinen eigenen, fertig geladenen Platz; zu sehen ist nur das vorderste. Nicht display/visibility: Das
+   iPhone lädt und spielt nur, was es für sichtbar hält */
+.pr-film video { opacity: 0; pointer-events: none; }
+.pr-film video.vorn { opacity: 1; }
+.pr-bild video.gespiegelt { transform: scaleX(-1); }
+.pr-leer { margin: auto; padding: 0.5rem; display: grid; gap: 0.7rem; justify-items: center; text-align: center; color: var(--p-kreide); font: 600 1.15rem/1.2 var(--schmal); }
+.pr-leer p { margin: 0; }
+/* Leerer Tanz: was als Nächstes fehlt; liegt über dem (leeren) Plan */
+#pr-auf-leer { position: relative; z-index: 1; width: min(100%, 22rem); max-height: 100%; overflow-y: auto; gap: 0.5rem; }
+#pr-auf-leer .pr-knopf { width: 100%; font-size: 1.2rem; }
+/* Mehrere Videos an einer Stelle: unter dem Bild wählen, nie darüber (dort stehen die Füße) */
+.pr-video-wahl { flex: none; display: flex; gap: 0.35rem; padding: 0.35rem; overflow-x: auto; scrollbar-width: none; }
+.pr-video-wahl::-webkit-scrollbar { display: none; }
+.pr-video-orte { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; min-height: 0; max-height: 96px; overflow-y: auto; }
+.pr-video-orte:empty { display: none; }
+.pr-video-wahl .pr-chip, .pr-video-orte .pr-chip { max-width: 15rem; padding: 0 0.8rem; overflow: hidden; text-overflow: ellipsis; }
+@media not all and (min-width: 900px) and (min-height: 500px) {
+  .probe-ansicht[data-reiter="teile"] .pr-pads, .probe-ansicht[data-reiter="teile"] .pr-bild, .probe-ansicht[data-reiter="auf"] :is(.pr-teile, .pr-bild.vid), .probe-ansicht[data-reiter="vid"] :is(.pr-teile, .pr-bild.auf) { display: none; }
+}
+
+/* Bühne im Fenster: Foto mit Kreisen oder Plan */
+.pr-buehne { position: relative; flex: 1 1 auto; min-width: 0; display: grid; place-items: center; overflow: hidden; container-type: size; }
+.pr-plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pr-foto { position: relative; width: min(100cqw, calc(100cqh * var(--seite, 1.5))); aspect-ratio: var(--seite, 1.5); }
+.pr-foto img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pr-kreis {
+  --d: clamp(22px, 7.5cqw, 44px);
+  position: absolute; transform: translate(-50%, -50%); width: var(--d); height: var(--d); border-radius: 50%;
+  border: 2.5px solid var(--farbe, #fff); background: var(--farbe, #444) center / cover no-repeat; color: #fff;
+  display: grid; place-items: center; font: 700 calc(var(--d) * 0.42) var(--schmal); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+.pr-kreis.hell { color: var(--tinte); }
+.pr-kreis.fehlt { border-color: var(--p-fehlt); filter: grayscale(1); opacity: 0.55; }
+.pr-kreis.fehlt::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px dashed var(--p-fehlt); }
+.pr-kreis::before { content: ""; position: absolute; inset: -10px; }
+/* Fokus: der eigene Kreis größer mit weißem Ring und rotem außen, die anderen treten zurück */
+.pr-kreis.ich { --d: clamp(30px, 10cqw, 58px); z-index: 2; box-shadow: 0 0 0 3.5px #fff, 0 0 0 7.5px var(--rot), 0 2px 12px rgba(0, 0, 0, 0.6); }
+.pr-foto.mit-ich .pr-kreis:not(.ich) { opacity: 0.7; }
+
+/* Teile: Liste zum Abspielen, Ändern und Anlegen */
+.pr-teile { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 0.45rem; }
+.pr-kachel-ort { display: flex; gap: 0.45rem; min-width: 0; }
+.pr-kachel { position: relative; flex: 1; min-width: 0; min-height: 54px; padding: 0.35rem 0.8rem 0.35rem 0.6rem; border-radius: 12px; background: var(--p-flaeche); text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; overflow: hidden; }
+.pr-kachel .pr-band { position: relative; }
+.pr-kachel .von-bis { position: relative; flex: none; font: 600 1.05rem var(--schmal); color: var(--p-kreide); font-variant-numeric: tabular-nums; }
+.pr-kachel .fuell { position: absolute; inset: 0; background: rgba(200, 32, 43, 0.38); transform-origin: left; transform: scaleX(0); }
+.pr-kachel[aria-current="true"] { box-shadow: inset 0 0 0 3px var(--akzent); }
+.pr-kachel[aria-current="true"] .pr-band { background: var(--rot); color: #fff; }
+.pr-aendern { flex: none; min-height: 44px; padding: 0 0.8rem; border-radius: 12px; border: 2px solid var(--p-linie); font: 700 1rem var(--schmal); color: var(--p-kreide); }
+.pr-neu { min-height: 54px; border-radius: 12px; border: 2px dashed var(--p-linie); color: var(--p-kreide); font: 700 1.2rem var(--schmal); }
+
+/* Fenster über dem Spieler (Teil anlegen oder ändern, Videos zuordnen) */
+.pr-ueber { flex: 0 1 auto; min-height: 0; max-height: 46dvh; overflow-y: auto; border-top: 2px solid var(--akzent); padding: 0.7rem 0.9rem 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45); }
+.pr-ueber h2 { font-size: 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pr-ueber h2 button { font: 600 1rem var(--text); color: var(--p-kreide); min-height: 44px; margin: -0.35rem -0.4rem -0.35rem 0; padding: 0 0.9rem; }
+.pr-ueber p { margin: 0; color: var(--p-kreide); }
+.pr-zeile { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+.pr-knopf { min-height: 50px; padding: 0 1.1rem; border-radius: 12px; background: var(--rot); color: #fff; font: 700 1.3rem var(--schmal); }
+.pr-knopf.zweit { background: var(--p-flaeche); color: var(--p-text); }
+.pr-ueber input[type="text"] { min-height: 48px; border-radius: 10px; border: 2px solid var(--p-linie); background: var(--p-flaeche); color: var(--p-text); padding: 0 0.8rem; font: 700 1.3rem var(--schmal); width: 100%; }
+.pr-ueber-kopf { display: flex; gap: 0.5rem; align-items: center; }
+.pr-ueber-kopf input { flex: 1; min-width: 0; }
+.pr-ueber-kopf .pr-knopf { flex: none; min-height: 48px; font-size: 1.2rem; }
+.pr-alle { flex: none; display: grid; place-items: center; width: 40px; height: 48px; margin-left: -0.5rem; color: var(--p-kreide); }
+.pr-alle svg { width: 24px; height: 24px; }
+.pr-fein { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.pr-fein > div { display: flex; align-items: center; justify-content: space-between; padding: 0.3rem; border-radius: 12px; background: var(--p-flaeche); }
+.pr-fein .pr-chip { min-height: 44px; min-width: 46px; }
+.pr-fein span { font: 700 1.25rem/1.05 var(--schmal); text-align: center; font-variant-numeric: tabular-nums; }
+.pr-fein small { display: block; font: 600 0.95rem var(--schmal); color: var(--p-kreide); }
+.pr-weg { justify-self: start; min-height: 44px; padding: 0 0.3rem; font: 700 1.1rem var(--schmal); color: var(--p-warntext); }
+/* Ein Video bearbeiten: vier niedrige Zeilen, damit das Bild darüber groß bleibt */
+.pr-film-stand { display: flex; flex-wrap: wrap; gap: 0 0.8rem; font: 600 1.05rem/1.3 var(--schmal); }
+.pr-film-stand b { color: var(--p-text); font-variant-numeric: tabular-nums; }
+.pr-schub { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; }
+.pr-schub span { grid-column: span 2; margin-bottom: -0.2rem; font: 600 0.95rem/1.1 var(--schmal); color: var(--p-kreide); text-align: center; }
+.pr-schub span:first-child { text-align: left; }
+.pr-schub span:nth-child(3) { text-align: right; }
+.pr-schub .pr-chip { min-height: 44px; padding: 0; border-radius: 10px; font-size: 1.1rem; color: var(--p-text); }
+.pr-tasten { display: flex; gap: 0.35rem; }
+.pr-taste { flex: 1 1 auto; min-height: 48px; padding: 0 0.5rem; border-radius: 10px; background: var(--p-flaeche); font: 700 1.08rem var(--schmal); white-space: nowrap; }
+.pr-taste.haupt { background: var(--rot); color: #fff; }
+.pr-taste.gefahr { color: var(--p-warntext); }
+.pr-filme { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.pr-film-zeile { width: 100%; min-height: 48px; padding: 0.4rem 0.8rem; border-radius: 12px; background: var(--p-flaeche); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.7rem; align-items: center; text-align: left; font: 600 1.05rem var(--schmal); }
+.pr-film-zeile b { font: 700 1.2rem/1.15 var(--schmal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-film-zeile span { color: var(--p-kreide); font-variant-numeric: tabular-nums; }
+.pr-film-zeile .pr-ton { grid-column: 1 / -1; }
+.pr-ton { font: 700 1.05rem var(--schmal); color: var(--p-kreide); }
+.pr-ton.sicher, .pr-film-zeile .pr-ton.sicher { color: var(--p-gut); }
+.pr-ton:is(.unsicher, .nicht, .fehler, .fehlt), .pr-film-zeile .pr-ton:is(.unsicher, .nicht, .fehler, .fehlt) { color: var(--p-warntext); }
+.pr-ton.sucht::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.4em; border-radius: 50%; border: 2px solid var(--p-grau); border-top-color: var(--akzent); animation: pr-dreh 0.8s linear infinite; vertical-align: -0.1em; }
+@keyframes pr-dreh { to { transform: rotate(360deg); } }
+
+/* Pult */
+.pr-spieler { flex: none; min-width: 0; background: var(--tinte); border-top: 1px solid var(--p-linie); padding: 0.55rem 0.8rem calc(0.6rem + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.pr-ueberblick, .pr-lauf { display: block; width: 100%; border-radius: 8px; background: var(--p-tief); touch-action: none; cursor: grab; }
+.pr-ueberblick { height: 32px; cursor: pointer; }
+.pr-lauf { height: 92px; }
+.pr-lauf:active { cursor: grabbing; }
+/* Teile als Tasten: ein Tipp spielt sofort */
+.pr-pads { position: relative; margin: -2px; padding: 2px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(calc((100% - 1.2rem) / 4), 130px), 1fr); gap: 0.4rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pr-pads::-webkit-scrollbar { display: none; }
+.pr-pad { position: relative; overflow: hidden; min-width: 0; height: 52px; padding: 0 0.45rem; border-radius: 10px; background: var(--klebeband); color: var(--tinte); font: 700 1.08rem/1 var(--schmal); }
+.pr-pad b { position: relative; display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.pr-pad small { position: relative; display: block; font: 600 0.92rem/1 var(--schmal); font-variant-numeric: tabular-nums; }
+.pr-pad.ganz { background: var(--p-kreide); padding: 0 0.2rem; font-size: 1rem; }
+.pr-pad .fuell { position: absolute; inset: 0; background: rgba(29, 35, 43, 0.24); transform-origin: left; transform: scaleX(0); }
+.pr-pad[aria-current="true"] { background: var(--rot); color: #fff; box-shadow: inset 0 0 0 3px var(--p-boden), 0 0 0 2px var(--p-text); }
+.pr-knoepfe { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 0.6rem; align-items: center; justify-self: center; width: min(100%, 560px); }
+.pr-knoepfe button { font: 700 1.3rem/1.05 var(--schmal); }
+.pr-knoepfe small { display: block; font: 600 1rem/1.1 var(--schmal); font-variant-numeric: tabular-nums; }
+.pr-nochmal { min-height: 64px; border-radius: 16px; }
+.pr-nochmal { background: var(--klebeband); color: var(--tinte); }
+.pr-schritt { width: 58px; min-height: 64px; border-radius: 16px; background: var(--p-flaeche); color: var(--p-text); }
+.pr-schritt small { color: var(--p-kreide); }
+.pr-spielen { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--rot); color: #fff; }
+.pr-spielen svg { width: 46%; height: 46%; }
+.pr-spielen .z-pause { display: none; }
+/* liegt über der Wellenform, ohne Platz zu brauchen und ohne Tippen abzufangen */
+.pr-spieler { position: relative; }
+.pr-wartet { position: absolute; top: 3.4rem; left: 0; right: 0; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.pr-wartet[hidden] { display: none; }
+.pr-wartet span { display: block; padding: 0.55rem 1rem; border-radius: 999px; background: var(--rot); color: #fff; font: 700 1.05rem var(--schmal); white-space: nowrap; }
+.pr-film.holt::after { content: "Video wird geladen"; position: absolute; inset: 0; background: var(--p-flaeche); display: grid; place-items: center; color: var(--kreide); font: 700 1.1rem var(--schmal); }
+.probe-ansicht.wartet .pr-spielen { box-shadow: 0 0 0 3px var(--p-boden), 0 0 0 6px var(--akzent); animation: pr-warten 0.7s ease-in-out infinite alternate; }
+@keyframes pr-warten { to { opacity: 0.55; } }
+.probe-ansicht.spielt .pr-spielen .z-pause { display: block; }
+.probe-ansicht.spielt .pr-spielen .z-spielen { display: none; }
+.pr-knoepfe button:active, .pr-pad:active { transform: scale(0.97); }
+.pr-regler { display: flex; gap: 0.3rem; overflow-x: auto; scrollbar-width: none; margin: -2px 0; padding: 2px 0; }
+.pr-regler::-webkit-scrollbar { display: none; }
+.pr-regler .pr-chip { flex: 1 0 auto; }
+/* Fenster zum Bearbeiten offen: Das Pult zeigt nur, was man dafür braucht */
+.fenster-offen :is(.pr-leiste, .pr-ueberblick, .pr-pads, .pr-regler) { display: none; }
+.fenster-offen .pr-lage { padding-top: 0; }
+.fenster-offen .pr-video-wahl, .fenster-offen .pr-leer .pr-knopf { display: none; } /* steht schon im Fenster */
+
+.pr-chip { flex: none; min-height: 40px; padding: 0 0.5rem; border-radius: 999px; border: 2px solid var(--p-linie); font: 700 1rem var(--schmal); color: var(--p-kreide); white-space: nowrap; }
+.pr-chip b { color: var(--p-text); }
+.pr-chip[aria-pressed="true"] { background: var(--p-text); color: var(--tinte); border-color: var(--p-text); }
+.pr-chip[aria-pressed="true"] b { color: var(--tinte); }
+
+/* Laden: Kopf bleibt frei (zurück geht immer), alles andere wartet */
+.pr-lade { position: absolute; inset: calc(3.4rem + env(safe-area-inset-top)) 0 0; z-index: 35; display: grid; place-items: center; background: var(--p-boden); text-align: center; }
+@media (display-mode: standalone) and (orientation: portrait) { .pr-lade { top: calc(5.5rem + env(safe-area-inset-top)); } }
+.pr-lade strong { font: 700 1.7rem var(--schmal); }
+.pr-lade p { margin: 0.2rem 0 0.9rem; color: var(--p-kreide); }
+.pr-lade span { display: block; width: 12rem; height: 6px; margin: auto; border-radius: 3px; background: var(--p-flaeche); overflow: hidden; }
+.pr-lade i { display: block; height: 100%; background: var(--akzent); transform-origin: left; transform: scaleX(0); transition: transform 0.25s; }
+.pr-lade .pr-knopf { display: block; margin: 1.4rem auto 0; min-width: 12rem; }
+.pr-lade.bereit span { visibility: hidden; }
+.laedt .pr-bild.vid { display: flex !important; }
+
+/* Countdown: Vorlauf in der Stille, Pause zwischen Wiederholungen */
+.pr-countdown { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: none; background: rgba(15, 17, 20, 0.55); text-align: center; }
+.pr-countdown strong { display: block; font: 700 min(48vw, 18rem)/0.85 var(--schmal); color: #fff; }
+.pr-countdown span { font: 700 1.6rem var(--schmal); }
+
+/* Name groß (Kreis antippen) */
+.pr-name-gross { position: absolute; left: 50%; top: 40%; z-index: 50; transform: translate(-50%, -50%); padding: 0.8rem 1.4rem; border-radius: 16px; background: var(--p-text); color: var(--tinte); text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.pr-name-gross strong { display: block; font: 700 2.6rem/1 var(--schmal); }
+.pr-name-gross span { font: 700 1.1rem var(--schmal); color: var(--rot-tief); }
+
+/* Blätter von unten: Fokus, Menü */
+.pr-blatt-grund { position: absolute; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end; justify-content: center; }
+.pr-blatt { width: 100%; max-width: 560px; max-height: 88dvh; overflow: auto; background: var(--p-boden); border-radius: 18px 18px 0 0; padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4); }
+.pr-blatt { transition: transform 0.2s; }
+@media (pointer: coarse) { .pr-blatt::before { content: ""; display: block; width: 38px; height: 5px; margin: -0.35rem auto 0.35rem; border-radius: 3px; background: var(--p-linie); } }
+.pr-blatt h2 { margin-bottom: 0.6rem; font-size: 1.7rem; display: flex; justify-content: space-between; align-items: center; }
+.pr-blatt h2 button { font: 600 1.1rem var(--text); color: var(--p-kreide); padding: 0.4rem 0.6rem; min-height: 44px; }
+/* Fokus: „Alle“ oder eine Person, rechts wer fehlt */
+.pr-wen { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 0.7rem; min-height: 52px; padding: 0.3rem 0.8rem; border-radius: 12px; background: var(--p-flaeche); text-align: left; }
+.pr-wen .name { font: 700 1.2rem/1.1 var(--schmal); overflow-wrap: anywhere; }
+.pr-wen[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--akzent); }
+.pr-wen .pr-kreis { position: relative; transform: none; flex: none; --d: 38px; }
+.pr-wen .pr-kreis::before { display: none; }
+.pr-wen-alle { justify-content: center; min-height: 46px; margin: 0.6rem 0; }
+.pr-wen .name small { display: block; font: 600 0.95rem/1 var(--schmal); color: var(--p-warntext); }
+.pr-wen.weg .pr-kreis { filter: grayscale(1); opacity: 0.55; }
+/* Zwei Spalten: halb so viel Weg bei einer ganzen Gruppe */
+.pr-wer.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pr-wer.zwei .pr-wen { gap: 0.5rem; min-height: 48px; padding: 0.2rem 0.5rem; }
+.pr-wer.zwei .pr-wen .pr-kreis { --d: 34px; }
+.pr-wer.zwei .name { font-size: 1.12rem; }
+.pr-textknopf { display: block; margin: 0.6rem auto 0; min-height: 44px; padding: 0 1rem; font: 700 1.1rem var(--schmal); color: var(--p-kreide); }
+.pr-hinweis.pr-wen-hinweis { margin: 0.6rem 0; }
+.pr-wer { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.pr-wer li { display: flex; gap: 0.45rem; }
+.pr-da { flex: none; width: 84px; border-radius: 12px; background: var(--p-flaeche); color: var(--p-kreide); font: 700 1.05rem var(--schmal); }
+.pr-da[aria-pressed="true"] { background: none; box-shadow: inset 0 0 0 2px var(--p-warntext); color: var(--p-warntext); }
+.pr-alle-da { width: 100%; margin-top: 0.8rem; }
+.pr-menue { display: grid; gap: 0.5rem; }
+.pr-pausen p { margin: 0.9rem 0 0.4rem; font: 600 1.05rem var(--schmal); color: var(--p-kreide); }
+.pr-pausen div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.pr-pausen button { width: 100%; min-height: 52px; border-radius: 12px; background: var(--p-flaeche); font: 700 1.2rem var(--schmal); }
+.pr-pausen button[aria-pressed="true"] { background: var(--rot); color: #fff; }
+.pr-menue button { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; width: 100%; min-height: 52px; padding: 0.8rem 1rem; border-radius: 12px; background: var(--p-flaeche); font: 700 1.2rem var(--schmal); text-align: left; }
+.pr-menue button b { flex: none; min-width: 3.2rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 2px solid var(--p-linie); text-align: center; color: var(--p-kreide); }
+.pr-menue button[aria-pressed="true"] b { background: var(--rot); border-color: var(--rot); color: #fff; }
+.pr-menue em { flex: none; font: 600 1.05rem var(--schmal); color: var(--p-kreide); }
+.pr-menue em.pr-ungesichert { color: var(--p-warntext); }
+.pr-menue + .pr-menue { margin-top: 0.8rem; }
+/* Messwerte: so dicht, dass ein Bildschirmfoto genügt */
+.pr-mess { font: 500 0.95rem/1.3 var(--schmal); color: var(--p-kreide); }
+.pr-mess h3 { margin: 0.6rem 0 0.15rem; font-size: 1rem; color: inherit; }
+.pr-mess table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pr-mess td { padding: 0.05rem 0.6rem 0.05rem 0; }
+.pr-mess td:first-child, .pr-mess td:last-child { width: 3.4rem; text-align: right; }
+.pr-menue.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pr-menue.zwei button { padding: 0.4rem 0.5rem 0.4rem 0.9rem; font-size: 1.12rem; }
+.pr-menue.zwei button.gefahr:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; background: none; }
+.pr-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.pr-kacheln button { min-height: 76px; padding: 0.6rem 0.9rem; border-radius: 12px; background: var(--p-flaeche); text-align: left; }
+.pr-kacheln b { display: block; font: 700 1.25rem/1.15 var(--schmal); }
+.pr-kacheln small { display: block; font: 600 1rem/1.2 var(--schmal); color: var(--p-kreide); }
+/* Sichern und weitergeben */
+.pr-blatt .pr-umschalter { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 0.6rem; }
+.pr-haken-liste:not(:empty) { margin: 0.4rem 0; }
+.pr-haken small { margin-left: 0.5rem; font: 600 1rem var(--schmal); color: var(--p-kreide); }
+.pr-inhalt b { color: var(--p-kreide); }
+.pr-los { position: sticky; bottom: 0; width: 100%; margin-top: 0.9rem; box-shadow: 0 0 0 6px var(--p-boden); } /* klebt unten: nie aus dem Bild */
+.pr-los:disabled { background: var(--p-flaeche); color: var(--p-kreide); font-variant-numeric: tabular-nums; }
+.pr-menue button small { display: block; font: 600 1rem/1.2 var(--schmal); color: var(--p-kreide); }
+.pr-menue button.gefahr { color: var(--p-warntext); }
+.pr-menue button.primaer { justify-content: center; background: var(--rot); color: #fff; }
+.pr-hinweis.pr-ungesichert { color: var(--p-warntext); font-weight: 700; }
+.pr-abstand { margin-top: 1rem; }
+.pr-feld { min-height: 52px; border-radius: 12px; border: 2px solid var(--p-linie); background: var(--p-flaeche); color: var(--p-text); padding: 0 0.9rem; font: 700 1.3rem var(--schmal); width: 100%; }
+textarea.pr-feld { padding: 0.6rem 0.9rem; resize: vertical; }
+.pr-feld:focus { outline: none; border-color: var(--akzent); }
+.pr-hinweis { color: var(--p-grau); font-size: 0.95rem; margin: 0.5rem 0 0; }
+.pr-meldung { position: absolute; left: 50%; top: calc(6.5rem + env(safe-area-inset-top)); z-index: 45; transform: translateX(-50%); width: max-content; max-width: calc(100% - 1.6rem); padding: 0.4rem 0.9rem; border-radius: 12px; pointer-events: none; background: var(--p-text); color: var(--tinte); font-weight: 700; font-size: 0.95rem; line-height: 1.25; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+
+/* Handy quer: links das Bild, so groß wie möglich, rechts Kopf, Umschalter und Pult (oder das Fenster zum Bearbeiten) */
+@media (orientation: landscape) and (max-height: 499.98px) {
+  .probe-ansicht {
+    display: grid; grid-template-columns: minmax(0, 1fr) min(46%, 390px); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "lage kopf" "bilder reiter" "bilder ueber" "bilder spieler";
+  }
+  .pr-kopf { grid-area: kopf; padding: max(0.3rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) 0.2rem 0.3rem; }
+  .pr-kopf h1 { font-size: 1.15rem; }
+  .pr-leiste { grid-area: reiter; margin: 0 max(0.6rem, env(safe-area-inset-right)) 0 0.6rem; }
+  .pr-reiter button { min-height: 34px; }
+  .pr-reiter button::after, .pr-chip::after { top: -5px; bottom: -5px; }
+  .pr-lage { grid-area: lage; align-self: center; padding: max(0.3rem, env(safe-area-inset-top)) 0.3rem 0.2rem max(0.7rem, env(safe-area-inset-left)); }
+  .pr-lage strong, .pr-jetzt { font-size: 1.4rem; }
+  /* Meldung über der Zeile „Aufstellung“, nicht über Teilen und Tasten */
+  .pr-meldung { left: max(0.5rem, env(safe-area-inset-left)); top: max(0.3rem, env(safe-area-inset-top)); transform: none; max-width: calc(100% - min(46%, 390px) - 1rem - env(safe-area-inset-left)); font-size: 0.9rem; }
+  .pr-lage small { display: none; }
+  .pr-bilder { grid-area: bilder; padding: 0 0 max(0.4rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left)); }
+  .pr-ueber { grid-area: ueber; max-height: none; align-self: stretch; box-shadow: none; border-top: 0; padding-right: max(0.6rem, env(safe-area-inset-right)); }
+  .pr-spieler { grid-area: spieler; background: none; border-top: 0; gap: 0.35rem; padding: 0.4rem max(0.6rem, env(safe-area-inset-right)) max(0.4rem, env(safe-area-inset-bottom)) 0.6rem; }
+  .pr-ueberblick { height: 24px; }
+  .pr-lauf { height: 74px; }
+  .pr-pad { height: 42px; }
+  .pr-spielen { width: 60px; height: 60px; }
+  .pr-nochmal, .pr-schritt { min-height: 50px; }
+  .pr-schritt { width: 50px; }
+  .pr-chip { min-height: 34px; }
+  .pr-regler { margin: -3px 0; padding: 3px 0; }
+  /* Fenster und Blätter: breit statt hoch, damit auch quer nichts zu scrollen ist */
+  .pr-ueber-kopf .pr-knopf, .pr-ueber-kopf input[type="text"], .pr-alle { min-height: 40px; height: 40px; }
+  .pr-schub .pr-chip, .pr-taste, .pr-fein .pr-chip { min-height: 38px; }
+  .pr-taste { padding: 0 0.3rem; font-size: 1rem; }
+  .pr-tasten { gap: 0.3rem; }
+  .film-offen .pr-lauf { height: 60px; }
+  .film-offen .pr-ueber { gap: 0.4rem; padding-top: 0.3rem; padding-bottom: 0.4rem; }
+  .pr-blatt { max-width: 720px; padding-top: 0.5rem; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  .pr-blatt h2 { margin-bottom: 0.3rem; font-size: 1.4rem; }
+  .pr-blatt .pr-menue:not(.pr-abstand), .pr-kacheln, .pr-wer.zwei { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+  .pr-menue + .pr-menue { margin-top: 0.4rem; }
+  .pr-blatt .pr-menue button { min-height: 46px; padding: 0.3rem 0.8rem; font-size: 1.1rem; }
+  .pr-menue.zwei button.gefahr:last-child:nth-child(odd) { grid-column: auto; }
+  .pr-kacheln button { min-height: 66px; }
+  .pr-haken { min-height: 38px; }
+  .pr-blatt .pr-umschalter, .pr-blatt .pr-hinweis { margin: 0 0 0.3rem; }
+  .pr-los { margin-top: 0.3rem; min-height: 46px; }
+}
+/* Sehr flach (kleines Handy quer im Browser): zuerst entfallen Überblick und Einstellungen, damit das Pult hineinpasst */
+@media (orientation: landscape) and (max-height: 359.98px) {
+  .pr-ueberblick, .pr-regler { display: none; }
+  .fenster-offen .pr-lauf { height: 50px; }
+  .film-offen .pr-lauf { display: none; }
+  .pr-ueber { padding-top: 0.1rem; padding-bottom: 0.3rem; gap: 0.35rem; }
+  .pr-ueber h2 { font-size: 1.15rem; }
+  .pr-ueber .pr-knopf { min-height: 44px; }
+}
+/* Kleines Handy hochkant: das Bild behält Platz */
+@media (orientation: portrait) and (max-height: 700px) {
+  .pr-lauf { height: 72px; }
+  .pr-ueberblick { height: 24px; }
+  .pr-pad { height: 44px; }
+  .pr-spielen { width: 62px; height: 62px; }
+  .pr-nochmal, .pr-schritt { min-height: 52px; }
+}
+
+@media (max-width: 385px) { .pr-regler .pr-chip { padding: 0 0.35rem; } .pr-regler { gap: 0.25rem; } }
+
+/* iPad quer, Mac, PC: Video, Aufstellung und Teile nebeneinander, kein Umschalter, keine doppelten Tasten */
+@media (min-width: 900px) and (min-height: 500px) {
+  .pr-kopf { padding-left: 1.2rem; padding-right: 1.2rem; }
+  .pr-leiste, .pr-pads { display: none; }
+  .pr-plus.breit { display: inline-flex; }
+  .pr-dazu { display: inline-flex; align-items: center; height: 46px; padding: 0 1.1rem; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--p-linie); font: 700 1.15rem var(--schmal); color: var(--p-text); }
+  .pr-dazu[hidden] { display: none; }
+  .pr-lage { padding: 0 1.4rem 0.6rem; }
+  .pr-lage strong, .pr-jetzt { font-size: 2rem; }
+  .pr-bilder { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(230px, 0.5fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; padding: 0 1.2rem 0.8rem; }
+  /* Standard sind Aufstellung und Teile; das Video kommt auf Tippen dazu (Nutzer 23.12.2026) */
+  .probe-ansicht:not([data-reiter="vid"]) .pr-bilder { grid-template-columns: minmax(0, 1fr) minmax(230px, 0.28fr); }
+  .probe-ansicht:not([data-reiter="vid"]) .pr-bild.vid { display: none; }
+  .pr-spieler { padding: 0.7rem 1.2rem calc(0.8rem + env(safe-area-inset-bottom)); }
+  /* schmale Spalte: Name über der Zeit */
+  .pr-kachel { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.25rem; padding-bottom: 0.45rem; }
+  .pr-kachel .von-bis { padding-left: 0.2rem; }
+  .pr-ueberblick { height: 40px; }
+  .pr-lauf { height: 116px; }
+  .pr-regler { justify-content: center; }
+  .pr-regler .pr-chip { flex: none; padding: 0 1rem; }
+  /* Fenster zum Bearbeiten: rechts an der Stelle der Teile, Aufstellung und Video bleiben groß daneben */
+  .probe-ansicht.fenster-offen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.35fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "kopf kopf" "lage lage" "bilder ueber" "spieler spieler"; }
+  .fenster-offen .pr-kopf { grid-area: kopf; }
+  .fenster-offen .pr-lage { grid-area: lage; padding-top: 0; }
+  .fenster-offen .pr-spieler { grid-area: spieler; }
+  .fenster-offen .pr-teile { display: none; }
+  .fenster-offen .pr-bilder { grid-area: bilder; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-right: 0; }
+  .probe-ansicht.fenster-offen:not([data-reiter="vid"]) .pr-bilder { grid-template-columns: minmax(0, 1fr); }
+  .fenster-offen .pr-ueber { grid-area: ueber; align-self: start; max-height: 100%; margin: 0 1.2rem 0.8rem 1rem; border: 2px solid var(--akzent); border-radius: 14px; box-shadow: none; }
+  .fenster-offen .pr-ueberblick { display: block; }
+  .pr-tasten { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* Beim Laden liegen die Videos unsichtbar ausgebreitet da, auch wenn „Aufstellung“ oder „Teile“ gewählt ist:
+   Mit display: none schafft ein angehaltenes Video keinen Sprung (gemessen in WebKit 27.2) */
+.probe-ansicht.laedt:not([data-reiter="vid"]) .pr-bild.vid { display: flex; position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pr-ton.sucht::after { animation: none; } }
+
+/* Aufstellung füllt den Bildschirm (Nutzer 24.12.2026): Das Bild nimmt alles, unten (quer: rechts) bleibt ein Streifen für
+   Abspielen und „kleiner“, damit nichts über dem Bild liegt. visibility statt display: Kurve und Tasten behalten ihre Größe */
+.bild-gross :is(.pr-kopf, .pr-leiste, .pr-lage, .pr-teile, .pr-spieler) { visibility: hidden; }
+.bild-gross .pr-bild.auf {
+  position: absolute; inset: 0; z-index: 28; border-radius: 0; container-type: size; align-items: center; justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+.bild-gross .pr-bild.auf .pr-buehne { flex: none; width: 100cqw; height: 100cqh; }
+.bild-gross.gedreht .pr-bild.auf .pr-buehne { width: 100cqh; height: 100cqw; transform: rotate(90deg); }
+.bild-gross .pr-ecke { display: none; }
+.bild-gross .pr-spielen { visibility: visible; position: fixed; z-index: 31; left: calc(50% - 34px); bottom: calc(8px + env(safe-area-inset-bottom)); width: 68px; height: 68px; }
+.bild-gross .pr-gross { top: auto; left: max(0.8rem, env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 48px; height: 48px; }
+.gedreht .pr-name-gross { transform: translate(-50%, -50%) rotate(90deg); }
+.gedreht .pr-countdown > div { transform: rotate(90deg); }
+@media (orientation: landscape) {
+  .bild-gross .pr-bild.auf { padding: env(safe-area-inset-top) calc(84px + env(safe-area-inset-right)) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .bild-gross .pr-spielen { left: auto; right: calc(8px + env(safe-area-inset-right)); bottom: calc(50% - 34px); }
+  .bild-gross .pr-gross { left: auto; right: calc(18px + env(safe-area-inset-right)); bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
+}
