@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Zweites Netz gegen präparierte Dateien: nur eigenes Programm, keine Verbindung zu fremden Adressen -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Tanz mit mir</title>
+  <meta name="description" content="Showtänze üben: Wer steht wann wo?">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#c8202b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tanz mit mir">
+  <link rel="preload" href="schrift/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="stil.css">
+  <link rel="stylesheet" href="probe.css">
+  <link rel="stylesheet" href="lieder.css">
+  <script type="module" src="js/haupt.js"></script>
+</head>
+<body>
+  <!-- Vom ersten Bild an zu sehen, bis die App bedienbar ist, und bei jedem Öffnen eines Tanzes (haupt.js: ladeZeigen).
+       „Neu laden“ erscheint nach 12 Sekunden von selbst, auch wenn das Programm gar nicht startet. -->
+  <div id="lade" class="lade" role="status"><div><strong>Wird geladen</strong><p id="lade-text"></p><span class="lade-balken"><i></i></span><a class="lade-neu" href="./">Dauert zu lange? Neu laden</a></div></div>
+  <!-- Startseite: Liste der Tänze -->
+  <div id="start" class="ansicht start">
+    <header class="start-kopf">
+      <img class="start-logo" src="logo.svg" alt="" width="190" height="172">
+      <div class="start-titel">
+        <h1 class="app-name">Tanz mit mir</h1>
+        <p class="unterzeile">Showtänze üben: Wer steht wann wo?</p>
+      </div>
+    </header>
+    <section id="ios-hinweis" class="hinweis-karte" hidden>
+      <p><strong>Auf den Home-Bildschirm legen:</strong> unten auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.
+        Sonst löscht Safari deine Tänze nach 7 Tagen ohne Nutzung.</p>
+      <button type="button" class="knopf leise" data-aktion="ios-verstanden">Verstanden</button>
+    </section>
+    <div class="start-aktionen">
+      <button type="button" id="neuer-tanz" class="knopf primaer">Neuer Tanz</button>
+      <label class="knopf">Tanz öffnen<input type="file" id="tanz-oeffnen" accept=".json,.zip,application/json,application/zip" class="datei-feld"></label>
+      <button type="button" class="knopf" data-aktion="hilfe-zeigen">Hilfe</button>
+    </div>
+    <ul id="tanzliste" class="tanzliste" aria-label="Deine Tänze"></ul>
+    <p id="liste-leer" class="leer" hidden>Noch kein Tanz da. Öffne eine Tanzdatei, die du bekommen hast, oder leg einen neuen an.</p>
+    <section id="vorlagen" class="vorlagen" aria-label="Vorlagen"></section>
+    <!-- Hilfe (Nutzer 22.12.2026): Themen zum Aufklappen; das eigene Gerät hebt haupt.js hervor -->
+    <section id="hilfe" class="hilfe" aria-label="Hilfe">
+      <h2>Hilfe</h2>
+      <details class="hilfe-thema" data-thema="installieren">
+        <summary>Als App installieren</summary>
+        <p id="hilfe-schon-app" class="hilfe-gut" hidden>Du nutzt „Tanz mit mir“ schon als App.</p>
+        <p>Installiert läuft „Tanz mit mir“ wie eine App: mit eigenem Symbol, ohne Internet, und deine Tänze bleiben sicher gespeichert.</p>
+        <div class="hilfe-geraet" data-geraet="ios"><h3>iPhone und iPad (Safari)</h3>
+          <p>Auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.
+            <strong>Wichtig:</strong> In Safari selbst löscht das iPhone die Daten einer Seite, die 7 Tage lang nicht benutzt wurde. Für die App auf dem Home-Bildschirm gilt das nicht.</p></div>
+        <div class="hilfe-geraet" data-geraet="android"><h3>Android (Chrome)</h3>
+          <p>Oben rechts das Menü ⋮ öffnen, dann „App installieren“ oder „Installieren und Verknüpfung erstellen“ und „Installieren“. Oft bietet Chrome das auch von selbst an.</p></div>
+        <div class="hilfe-geraet" data-geraet="mac"><h3>Mac (Safari, ab macOS Sonoma)</h3>
+          <p>In der Menüleiste „Ablage“ → „Zum Dock hinzufügen“.</p></div>
+        <div class="hilfe-geraet" data-geraet="pc"><h3>Windows oder Mac mit Chrome oder Edge</h3>
+          <p>In der Adressleiste auf das Symbol zum Installieren klicken oder im Menü „Installieren“ wählen.</p></div>
+        <p class="hilfe-achtung">Am iPhone, am iPad und mit Safari am Mac hat die installierte App einen eigenen Speicher. Tänze, die du vorher im Browser hattest, sind dort nicht. Sie vorher im Browser als Datei sichern und in der App mit „Tanz öffnen“ holen.</p>
+      </details>
+      <details class="hilfe-thema" data-thema="daten">
+        <summary>Deine Daten und Sichern</summary>
+        <p>Es gibt kein Konto und keinen Server. Tänze, Musik, Fotos und Videos liegen nur auf diesem Gerät.</p>
+        <ul>
+          <li><strong>Regelmäßig sichern:</strong> Tanz öffnen, ☰ → „Sichern und weitergeben“, am großen Bildschirm im Vorbereiten „Datei“ → „Als Datei sichern“. Die Datei z. B. in iCloud Drive, Google Drive oder auf dem Rechner ablegen.</li>
+          <li><strong>„nicht gesichert“</strong> bei einem Tanz heißt: Er hat sich seit der letzten Datei geändert.</li>
+          <li><strong>Mit Videos:</strong> Der Haken „Videos mitnehmen“ packt alles in eine Datei (ZIP). Sie kann sehr groß werden. Nicht entpacken, die App öffnet sie so, wie sie ist.</li>
+          <li><strong>Gerät wechseln:</strong> Auf dem neuen Gerät „Tanz öffnen“ und die Datei wählen. Hast du ohne Videos gesichert, wählst du sie dort unter ☰ → „Videos“ wieder aus.</li>
+          <li>Wer im Browser die Websitedaten oder den Verlauf löscht, löscht auch die Tänze.</li>
+        </ul>
+      </details>
+      <details class="hilfe-thema" data-thema="taenzer">
+        <summary>Für Tänzerinnen und Tänzer</summary>
+        <ul>
+          <li><strong>Tanz bekommen:</strong> Die Tanzdatei vom Trainer (z. B. aus dem Messenger) auf dem Handy speichern, dann hier „Tanz öffnen“ und die Datei wählen.</li>
+          <li><strong>Deinen Platz sehen:</strong> „Öffnen“, dann oben rechts „Alle“ antippen und deinen Namen wählen. Dein Kreis ist hervorgehoben, deine Notiz steht dabei. Tippst du auf das Bild, füllt es den Bildschirm, noch ein Tipp macht es wieder klein. Das Gerät merkt sich das. Wer wie vor dem Spiegel üben will, schaltet unter ☰ „Video spiegeln“ ein.</li>
+          <li><strong>Zur Stelle kommen:</strong> Die Zeitleiste mit dem Finger ziehen oder einen Teil antippen. „−5“ und „+5“ springen fünf Sekunden zurück oder vor. „Nochmal“ springt immer an die zuletzt gewählte Stelle zurück und spielt.</li>
+          <li><strong>Aufstellung, Video, Teile:</strong> Zuerst siehst du die Aufstellung und hörst die Musik. Unter „Video“ (am großen Bildschirm „Video ansehen“) läuft die Aufnahme mit ihrem eigenen Ton, die Zeitleiste und alle Tasten steuern dann das Video. Wo es kein Video gibt, spielt die Musik. Der violette Strich in der Zeitleiste zeigt, wo es Videos gibt. Mehrere an derselben Stelle: unter dem Bild wählen.</li>
+          <li><strong>Video vom Training:</strong> Die Musik an die Stelle bringen, dann „+“ → „Video ab hier“. Oder die App die Stelle selbst finden lassen, sie vergleicht den Ton. Verschieben, umbenennen oder entfernen: „Ändern“ oben rechts am Video.</li>
+          <li>Plan und Aufstellungen ändern kann nur, wer den Tanz angelegt hat.</li>
+        </ul>
+      </details>
+      <details class="hilfe-thema" data-thema="trainer">
+        <summary>Für Trainer</summary>
+        <ul>
+          <li><strong>Neuer Tanz, auch am Handy:</strong> auf der Startseite „Neuer Tanz“, dann Musik hinzufügen, Personen eintragen und ein Foto als Aufstellung aufnehmen. Personen später ändern: ☰ → „Personen“.</li>
+          <li><strong>In der Probe:</strong> „Öffnen“ zeigt alle. Oben rechts „Alle“ antippen: Dort stellst du ein, wer heute fehlt (im Plan grau), oder siehst den Tanz aus der Sicht einer Person.</li>
+          <li><strong>Stelle wiederholen:</strong> Teil antippen oder die Zeitleiste ziehen, dann „Nochmal“, so oft du willst. „Vorlauf“ beginnt ein paar Sekunden früher. „Tempo“ spielt Musik und Video langsamer, die Tonhöhe bleibt gleich.</li>
+          <li><strong>Musik noch nicht geschnitten:</strong> Menü ☰ → „Lieder und Schnitt“. Dort mehrere Lieder hinzufügen, kürzen und sortieren, die App spielt sie hintereinander. Aufstellungen, Teile und Videos wandern mit ihrem Lied mit. Ist der Schnitt fertig: „Fertigen Schnitt einsetzen“, dann sucht die App die Lieder darin über den Ton.</li>
+          <li><strong>Neue Aufstellung in der Halle:</strong> Die Musik an die Stelle bringen, „+“ → „Neue Aufstellung“, dann die Köpfe antippen. Kommt eine Aufstellung noch einmal (Refrain): „+“ → „Kopie“. Das Foto erscheint unter „Aufstellung“, sobald die Musik dort ist. Umbenennen, neues Foto oder löschen: „Ändern“ oben rechts am Bild.</li>
+          <li><strong>Vorbereiten</strong> gibt es nur am großen Bildschirm (Mac, PC, iPad): Saal eines Tanzes ändern, Plan mit Plätzen und Notizen.
+            Tasten: Leertaste spielt, A = Teil-Anfang, E = Teil-Ende, N = neue Aufstellung an der Abspielstelle.</li>
+          <li><strong>An die Gruppe geben:</strong> ☰ → „Sichern und weitergeben“ → „Zum Üben weitergeben“ und die Datei verschicken, auf Wunsch mit den Videos.</li>
+          <li><strong>Vorlagen, auch am Handy:</strong> Säle und Gruppen legst du auf der Startseite unten an oder übernimmst sie aus einem Tanz: ☰ → „Als Vorlage“. Bei „Neuer Tanz“ stehen sie zur Wahl. Jeder Tanz kann Vorlage für einen neuen sein.</li>
+        </ul>
+      </details>
+      <details class="hilfe-thema" data-thema="offline">
+        <summary>Offline und neue Versionen</summary>
+        <ul>
+          <li>Nach dem ersten Öffnen läuft alles ohne Internet, auch in der Halle.</li>
+          <li>Neue Versionen lädt die App im Hintergrund, wenn Internet da ist. Dann erscheint unten „Neue Version geladen“; „Neu laden“ antippen. Deine Tänze bleiben dabei erhalten.</li>
+        </ul>
+      </details>
+      <details class="hilfe-thema" data-thema="probleme">
+        <summary>Wenn etwas nicht klappt</summary>
+        <ul>
+          <li><strong>Kein Ton:</strong> Lautstärke und Bluetooth-Verbindung prüfen, dann noch einmal auf Abspielen tippen.</li>
+          <li><strong>Bei einem Video steht „Datei wählen“:</strong> Das Video liegt nur auf dem Gerät, auf dem es hinzugefügt wurde. Die Videodatei auf dieses Gerät holen und bei „Datei wählen“ auswählen.</li>
+          <li><strong>„Die App ist noch woanders offen“:</strong> Andere Tabs oder Fenster mit „Tanz mit mir“ schließen. Danach geht es von selbst weiter.</li>
+          <li><strong>„Speichern fehlgeschlagen“:</strong> Meist ist der Speicher voll. Platz auf dem Gerät schaffen, z. B. große Videos entfernen.</li>
+          <li><strong>Tanz weg:</strong> Mit einer gesicherten Datei holst du ihn über „Tanz öffnen“ zurück. Ohne Datei geht das leider nicht.</li>
+        </ul>
+      </details>
+    </section>
+    <p class="fuss">Alles bleibt auf diesem Gerät. Sichern und Weitergeben geht über eine Tanzdatei. <span id="app-version"></span></p>
+  </div>
+
+  <!-- Tanzansicht -->
+  <div id="tanz" class="ansicht tanz" hidden>
+    <header class="kopf">
+      <button type="button" class="knopf leise zurueck" data-aktion="zur-liste" aria-label="Zur Übersicht">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <img class="kopf-logo" src="logo.svg" alt="" width="40" height="36">
+        <span>Tänze</span>
+      </button>
+      <h1 id="tanzname" class="tanzname"></h1>
+      <span id="nur-ansehen" class="etikett" hidden>Zum Üben</span>
+      <div class="modus" role="group" aria-label="Modus" id="modus">
+        <button type="button" data-modus="ansicht" aria-pressed="false">Ansehen</button>
+        <button type="button" data-modus="bearbeiten" aria-pressed="false">Vorbereiten</button>
+      </div>
+      <div class="kopf-rechts">
+        <button type="button" class="knopf leise symbol" id="rueckgaengig" data-aktion="rueckgaengig" aria-label="Rückgängig" title="Rückgängig (Strg+Z)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="knopf leise symbol" id="wiederholen" data-aktion="wiederholen" aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M19.5 12H9a5 5 0 0 0 0 10h3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="knopf" data-aktion="datei-menue" aria-haspopup="dialog">Datei</button>
+      </div>
+    </header>
+    <div id="sicher-hinweis" class="sicher-hinweis" hidden>
+      <span>Seit dem letzten Sichern geändert.</span>
+      <button type="button" class="knopf klein" data-aktion="sichern">Als Datei sichern</button>
+    </div>
+
+    <!-- Teile: am Monitor links immer sichtbar (js/haupt.js, teileZeigen) -->
+    <aside id="teile-spalte" class="teile-spalte" aria-label="Teile"></aside>
+
+    <main class="buehne-bereich">
+      <div class="flaechen">
+        <div id="video-rahmen" class="video-rahmen" hidden>
+          <div class="video-flaeche">
+          <video id="video" muted playsinline preload="auto" disablepictureinpicture></video>
+          <div id="video-hinweis" class="video-hinweis" hidden></div>
+          <div id="video-abgleich" class="video-abgleich" hidden>
+            <p>Musik und Video an dieselbe Stelle bringen, z. B. die erste „1“: die Musik mit der Zeitleiste unten, das Video mit seinem Regler hier.</p>
+            <div class="knopfreihe">
+              <button type="button" class="knopf primaer klein" data-aktion="video-gleich">Stellen gehören zusammen</button>
+              <button type="button" class="knopf klein" data-aktion="video-abgleich-ende">Abbrechen</button>
+            </div>
+          </div>
+          </div>
+        </div>
+        <div class="buehne-rahmen">
+          <canvas id="buehne" class="buehne" role="img" aria-label="Tanzfläche mit Aufstellung"></canvas>
+          <div id="buehne-hinweis" class="buehne-hinweis" hidden></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="tafel" aria-label="Einstellungen und Listen">
+      <nav class="reiter" role="tablist">
+        <button type="button" role="tab" data-reiter="aufstellungen" aria-selected="true">Ablauf</button>
+        <button type="button" role="tab" data-reiter="personen" aria-selected="false">Personen</button>
+        <button type="button" role="tab" data-reiter="musik" aria-selected="false">Musik</button>
+        <button type="button" role="tab" data-reiter="videos" aria-selected="false">Videos</button>
+        <button type="button" role="tab" data-reiter="saal" aria-selected="false">Saal</button>
+      </nav>
+      <div id="tafel-inhalt" class="tafel-inhalt" role="tabpanel"></div>
+    </aside>
+
+    <footer class="steuerung">
+      <div class="laufwerk">
+        <button type="button" class="knopf rund" data-aktion="vorige" aria-label="Vorige Aufstellung" title="Vorige Aufstellung (←)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="knopf rund gross" id="spielen" data-aktion="spielen" aria-label="Abspielen" title="Abspielen (Leertaste)">
+          <svg class="zeichen-spielen" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+          <svg class="zeichen-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="knopf rund" data-aktion="naechste" aria-label="Nächste Aufstellung" title="Nächste Aufstellung (→)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="zeitanzeige">
+          <span id="zeit" class="zeit">0:00.0</span>
+          <span id="ort" class="ort"></span>
+        </div>
+        <button type="button" class="knopf rund klein-rund" id="optionen-knopf" data-aktion="optionen" aria-expanded="false" aria-controls="uebeoptionen" aria-label="Übehilfen" title="Übehilfen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+        </button>
+        <button type="button" class="knopf rund klein-rund" id="video-knopf" data-aktion="video-zeigen" aria-pressed="false" aria-label="Video zeigen" title="Video neben der Fläche zeigen" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 10.5 5-3v9l-5-3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="knopf rund klein-rund" id="vollbild" data-aktion="vollbild" aria-pressed="false" aria-label="Vollbild" title="Vollbild">
+          <svg class="zeichen-auf" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="zeichen-zu" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="uebeoptionen" id="uebeoptionen">
+        <label>Tempo
+          <select id="tempo">
+            <option value="0.5">50 %</option><option value="0.75">75 %</option><option value="0.9">90 %</option>
+            <option value="1" selected>100 %</option>
+          </select>
+        </label>
+        <label>Vorlauf
+          <select id="vorlauf">
+            <option value="0">keiner</option><option value="2" selected>2 s</option><option value="4">4 s</option>
+          </select>
+        </label>
+        <label title="Von hinten: so, wie der Elferrat und die Tänzer (mit Blick nach vorne) die Fläche sehen">Plan
+          <select id="ansicht">
+            <option value="vorne" selected>von vorne</option><option value="hinten">von hinten</option>
+          </select>
+        </label>
+        <label id="video-wahl-feld" hidden>Video
+          <select id="video-wahl"></select>
+        </label>
+        <button type="button" class="schalter" id="video-spiegeln" data-aktion="video-spiegeln" aria-pressed="false" hidden>Video spiegeln</button>
+        <label>Personen
+          <select id="groesse">
+            <option value="klein">klein</option><option value="mittel">mittel</option><option value="gross">groß</option>
+          </select>
+        </label>
+        <span class="schleifen-gruppe">
+          <button type="button" class="schalter" id="schleife" data-aktion="schleife" aria-pressed="false" title="Den gewählten Teil immer wieder spielen">Wiederholen</button>
+          <span id="schleife-text" class="schleife-text"></span>
+        </span>
+      </div>
+      <div class="zeitleiste-rahmen">
+        <canvas id="zeitleiste" class="zeitleiste" aria-label="Zeitleiste"></canvas>
+        <div class="zoom">
+          <button type="button" class="knopf leise klein" data-aktion="zoom-aus" aria-label="Zeitleiste verkleinern">−</button>
+          <button type="button" class="knopf leise klein" data-aktion="zoom-ein" aria-label="Zeitleiste vergrößern">+</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Tanzansicht für Probe und Üben: Fokus, Umschalter, Lage, Bild, unten immer das Pult (js/probe.js, js/pult.js) -->
+  <div id="probe" class="probe-ansicht" hidden>
+    <header class="pr-kopf">
+      <button type="button" class="pr-zurueck" data-pr="zurueck" aria-label="Zur Übersicht">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Tänze
+      </button>
+      <h1 id="pr-name"></h1>
+      <button type="button" class="pr-dazu" id="pr-film-dazu" data-pr="film-dazu" hidden>Video ansehen</button>
+      <button type="button" class="pr-plus breit" data-pr="hinzu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>Hinzufügen</button>
+      <button type="button" class="pr-fokus" id="pr-fokus" data-pr="fokus"></button>
+      <button type="button" class="pr-menue-knopf" data-pr="menue" aria-label="Menü: Ansicht, Videos, Tanz">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="pr-leiste"><div class="pr-reiter" id="pr-reiter" role="group" aria-label="Anzeige">
+      <button type="button" data-pr="reiter" data-reiter="vid">Video</button>
+      <button type="button" data-pr="reiter" data-reiter="auf">Aufstellung</button>
+      <button type="button" data-pr="reiter" data-reiter="teile">Teile</button>
+    </div>
+      <button type="button" class="pr-plus" id="pr-plus" data-pr="hinzu" aria-label="An dieser Stelle hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div>
+    <div class="pr-lage"><strong id="pr-lage-name"></strong><span class="pr-jetzt" id="pr-jetzt">0:00</span>
+      <span class="pr-danach" id="pr-danach"></span><small id="pr-lage-nr"></small><span class="pr-mein" id="pr-mein" hidden></span></div>
+    <main class="pr-bilder">
+      <div class="pr-bild vid">
+        <div class="pr-film" id="pr-film" hidden><video id="pr-video" class="pr-video" muted playsinline preload="auto" disablepictureinpicture></video></div>
+        <div class="pr-ohneton" id="pr-ohneton" hidden>Video ohne Ton</div>
+        <button type="button" class="pr-ecke" id="pr-video-ecke" data-pr="video-aendern" aria-label="Dieses Video ändern oder entfernen" hidden>Ändern</button>
+        <div class="pr-video-wahl" id="pr-video-wahl" role="group" aria-label="Video wählen" hidden></div>
+        <div class="pr-leer" id="pr-video-leer"><p id="pr-video-text">Noch kein Video</p><div class="pr-video-orte" id="pr-video-orte"></div>
+          <button type="button" class="pr-knopf zweit" data-pr="hinzu" data-nur="video">Video hinzufügen</button></div>
+      </div>
+      <div class="pr-bild auf">
+        <div class="pr-buehne"><canvas class="pr-plan" id="pr-plan" role="img" aria-label="Plan der Aufstellung"></canvas><div class="pr-foto" id="pr-foto" hidden></div>
+          <div class="pr-leer" id="pr-auf-leer" hidden></div></div>
+        <button type="button" class="pr-gross" id="pr-gross" data-pr="gross" aria-pressed="false" aria-label="Bild groß zeigen" hidden>
+          <svg class="z-auf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="z-zu" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="pr-ecke" id="pr-auf-ecke" data-pr="auf-aendern" aria-label="Diese Aufstellung ändern oder löschen" hidden>Ändern</button>
+      </div>
+      <div class="pr-teile" id="pr-teile"></div>
+    </main>
+    <section class="pr-ueber" id="pr-ueber" aria-label="Bearbeiten" hidden></section>
+    <section class="pr-spieler" aria-label="Spieler">
+      <canvas class="pr-ueberblick" id="pr-ueberblick" aria-hidden="true"></canvas>
+      <canvas class="pr-lauf" id="pr-lauf" role="slider" tabindex="0" aria-label="Stelle in der Musik" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+      <div class="pr-wartet" id="pr-wartet" role="status" hidden><span>Lädt … gleich weiter bei <b></b></span></div>
+      <nav class="pr-pads" id="pr-pads" aria-label="Teile abspielen"></nav>
+      <div class="pr-knoepfe">
+        <button type="button" class="pr-nochmal" data-pr="nochmal">Nochmal<small id="pr-start">ab 0:00</small></button>
+        <button type="button" class="pr-schritt" data-pr="schritt" data-d="-5" aria-label="5 Sekunden zurück">−5<small>Sek.</small></button>
+        <button type="button" class="pr-spielen" data-pr="spielen" aria-label="Abspielen oder anhalten">
+          <svg class="z-spielen" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+          <svg class="z-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="pr-schritt" data-pr="schritt" data-d="5" aria-label="5 Sekunden vor">+5<small>Sek.</small></button>
+      </div>
+      <div class="pr-regler">
+        <button type="button" class="pr-chip" id="pr-wiederholen" data-pr="wiederholen" aria-haspopup="true" aria-pressed="true">Wiederholen <b></b></button>
+        <button type="button" class="pr-chip" id="pr-vorlauf" data-pr="vorlauf">Vorlauf <b></b></button>
+        <button type="button" class="pr-chip" id="pr-tempo" data-pr="tempo">Tempo <b></b></button>
+      </div>
+    </section>
+    <div class="pr-lade" id="pr-lade" role="status" hidden><div><strong>Wird geladen</strong><p></p><span><i></i></span>
+      <button type="button" class="pr-knopf" id="pr-lade-los" hidden>Los geht’s</button><button type="button" class="pr-textknopf" id="pr-lade-trotzdem" hidden>Trotzdem öffnen</button></div></div>
+    <div class="pr-countdown" id="pr-countdown" hidden><div><strong id="pr-countdown-zahl"></strong><span id="pr-countdown-text"></span></div></div>
+    <div class="pr-name-gross" id="pr-name-gross" hidden><strong id="pr-name-gross-name"></strong><span id="pr-name-gross-fehlt">fehlt heute</span></div>
+    <div class="pr-meldung" id="pr-meldung" role="status" aria-live="polite" hidden></div>
+    <div class="pr-blatt-grund" id="pr-blatt" hidden><div class="pr-blatt" id="pr-blatt-inhalt" role="dialog" aria-modal="true"></div></div>
+    <input type="file" id="pr-video-datei" accept="video/*,.mp4,.mov,.m4v" multiple hidden>
+    <input type="file" id="pr-foto-datei" accept="image/*" hidden>
+    <input type="file" id="pr-video-neu" accept="video/*,.mp4,.mov,.m4v" hidden>
+    <audio id="pr-audio" preload="auto"></audio>
+  </div>
+
+  <!-- Personen im Foto einer Aufstellung markieren -->
+  <div id="foto-ansicht" class="foto-ansicht" hidden role="dialog" aria-modal="true" aria-labelledby="foto-titel">
+    <header class="foto-kopf">
+      <div><h2 id="foto-titel"></h2><p id="foto-anleitung" class="foto-anleitung"></p></div>
+      <button type="button" class="knopf leise" id="foto-abbrechen" data-aktion="foto-abbrechen" hidden>Abbrechen</button>
+      <button type="button" class="knopf primaer" data-aktion="foto-fertig">Fertig</button>
+    </header>
+    <div class="foto-feld" id="foto-feld">
+      <button type="button" class="foto-zoom-weg" id="foto-zoom-weg" data-aktion="foto-zoom-weg" hidden>Ganzes Foto</button>
+      <div class="foto-rahmen" id="foto-rahmen"><img id="foto-bild" alt="Foto der Aufstellung"><svg class="foto-linien" id="foto-linien" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="marken" id="foto-marken"></div></div>
+    </div>
+    <footer class="foto-fuss">
+      <div class="chips" id="foto-chips" role="group" aria-label="Wen markieren?"></div>
+      <button type="button" class="knopf leise klein" id="marke-entfernen" data-aktion="marke-entfernen">Markierung entfernen</button>
+      <button type="button" class="knopf leise klein nur-gross" id="ecken-neu" data-aktion="ecken-neu">Plan aus dem Foto</button>
+      <button type="button" class="knopf leise klein" id="ecken-ueberspringen" data-aktion="ecken-ueberspringen">Abbrechen</button>
+      <button type="button" class="knopf leise klein foto-loeschen" id="foto-loeschen" data-aktion="foto-loeschen">Foto löschen</button>
+    </footer>
+  </div>
+
+  <!-- Schnittplatz: Musik aus Liedern zusammenstellen, fertigen Schnitt einsetzen (js/lieder.js) -->
+  <dialog id="lieder" class="lieder" aria-labelledby="li-kopf-titel">
+    <header class="li-kopf"><button type="button" data-li="abbrechen">Abbrechen</button><h2 id="li-kopf-titel">Musik</h2><button type="button" class="primaer" id="li-uebernehmen" data-li="uebernehmen" disabled>Übernehmen</button></header>
+    <div class="li-streifen" id="li-streifen" role="group" aria-label="Ablauf der Lieder" hidden></div>
+    <p class="li-summe" id="li-summe" role="status"></p>
+    <ol class="li-liste" id="li-liste"></ol>
+    <p class="li-leer" id="li-leer" hidden><b>Lieder für diesen Tanz</b>Füge ein oder mehrere Lieder hinzu. Du kannst sie kürzen und sortieren, die App spielt sie dann hintereinander.</p>
+    <footer class="li-fuss"><button type="button" class="li-plus" data-li="hinzu">Lied hinzufügen</button><button type="button" id="li-schnitt" data-li="schnitt" hidden>Fertigen Schnitt einsetzen</button></footer>
+    <div class="li-frage" id="li-frage" hidden><div id="li-frage-inhalt" role="alertdialog" aria-modal="true"></div></div>
+    <input type="file" id="li-datei" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" multiple hidden>
+    <input type="file" id="li-tausch-datei" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden>
+    <input type="file" id="li-schnitt-datei" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden>
+    <audio id="li-audio" preload="auto"></audio>
+  </dialog>
+  <dialog id="dialog" class="dialog"></dialog>
+  <div id="meldung" class="meldung" role="status" aria-live="polite" hidden></div>
+  <div id="neue-version" class="neue-version" role="status" hidden>
+    <span>Neue Version geladen.</span>
+    <button type="button" class="knopf klein primaer" data-aktion="neu-laden">Neu laden</button>
+  </div>
+  <audio id="audio" preload="auto"></audio>
+</body>
+</html>

@@ -1,0 +1,19 @@
+*.tanz-mit-mir*.json
+*.tanz-mit-mir.zip
+# Endungen vor 1.0
+*.narren-navi*.json
+*.narren-navi.zip
+*.wostehich.json
+*.mp3
+*.m4a
+*.mp4
+*.mov
+# künstlicher Testfilm (graues Bild, Testton)
+!tests/daten/iphone-art.mov
+*.m4v
+*.webm
+__pycache__/
+*.nosync/
+.DS_Store
+tests/ausgabe/
+.venv

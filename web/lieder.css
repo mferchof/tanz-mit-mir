@@ -1,0 +1,113 @@
+/* Schnittplatz (js/lieder.js): dunkel wie die Tanzansicht. Rot ist immer die Musik, die bleibt. */
+.lieder {
+  --p-boden: #22262c; --p-flaeche: #2b3038; --p-linie: #3a414b; --p-kreide: #c9cfd6; --p-text: #eef1f4; --p-tief: #1a1d22; --p-gefahr: #ff9a9f;
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: var(--p-boden); color: var(--p-text); font: 400 16px/1.4 var(--text);
+}
+.lieder[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.lieder:not([open]) { display: none; }
+.lieder [hidden] { display: none !important; }
+:where(.lieder button) { min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: 10px; background: var(--p-flaeche); color: var(--p-text); cursor: pointer; touch-action: manipulation; }
+.lieder button { font: 700 1.15rem/1.1 var(--schmal); white-space: nowrap; }
+.lieder button:disabled { opacity: 0.35; cursor: default; }
+.lieder button.gefahr { color: var(--p-gefahr); }
+.lieder button.primaer { background: var(--rot); color: #fff; }
+.lieder :focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+/* Alles steht in einer Spalte, am Monitor höchstens so breit, dass Name und Knöpfe beisammen bleiben */
+.li-kopf, .li-streifen, .li-summe, .li-liste, .li-fuss { width: 100%; max-width: 900px; margin: 0 auto; padding-left: max(0.8rem, env(safe-area-inset-left)); padding-right: max(0.8rem, env(safe-area-inset-right)); }
+.li-kopf { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding-top: calc(0.5rem + env(safe-area-inset-top)); padding-bottom: 0.4rem; }
+@media (display-mode: standalone) and (orientation: portrait) { .li-kopf { padding-top: calc(2.2rem + env(safe-area-inset-top)); } }
+.li-kopf h2 { font: 700 1.45rem/1.1 var(--schmal); }
+.li-kopf button:first-child { background: none; color: var(--p-kreide); padding-left: 0; }
+/* Der ganze Ablauf als Klebeband, jedes Lied so breit wie lang */
+.li-streifen { display: flex; gap: 2px; }
+.li-streifen button { flex: 1 1 0; min-width: 24px; min-height: 44px; padding: 0 0.4rem; border-radius: 3px; background: var(--klebeband); color: var(--tinte); overflow: hidden; }
+.li-streifen button[aria-pressed="true"] { background: var(--rot); color: #fff; }
+.li-streifen b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li-summe { margin-top: 0.4rem; margin-bottom: 0.5rem; color: var(--p-kreide); font: 600 1.1rem var(--schmal); }
+.li-liste { list-style: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0.8rem; display: grid; align-content: start; gap: 0.6rem; }
+.li-lied { min-width: 0; padding: 0.3rem 0.5rem 0.5rem; border-radius: 12px; background: var(--p-tief); }
+.li-kopfzeile { display: flex; align-items: center; gap: 0.4rem; }
+.li-name { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 0.7rem; padding: 0 0.2rem; background: none; text-align: left; }
+.li-nr { flex: none; min-width: 1.4rem; color: var(--p-kreide); font: 700 1.5rem/1 var(--schmal); text-align: center; }
+.li-titel { min-width: 0; }
+.li-titel b { display: block; font: 700 1.25rem/1.15 var(--schmal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li-titel small { display: block; color: var(--p-kreide); font: 600 1rem/1.2 var(--schmal); font-variant-numeric: tabular-nums; }
+.li-schieb { flex: none; width: 44px; padding: 0; display: grid; place-items: center; color: var(--p-kreide); }
+.li-schieb svg { width: 22px; height: 22px; }
+.li-welle { display: block; width: 100%; height: 26px; }
+.offen .li-welle { height: 92px; margin: 0.2rem 0 0.5rem; border-radius: 8px; background: var(--p-boden); touch-action: pan-y; cursor: pointer; }
+.li-werkzeug { display: grid; gap: 0.5rem; }
+.li-lauf { display: flex; align-items: center; gap: 0.4rem; }
+.li-lauf > button:not(.li-spielen) { flex: 1 1 auto; min-width: 0; }
+.li-spielen { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--rot); color: #fff; }
+.li-spielen svg { width: 46%; height: 46%; }
+.li-spielen .z-aus, .spielt .li-spielen .z-an { display: none; }
+.spielt .li-spielen .z-aus { display: block; }
+.li-stelle { flex: none; min-width: 4.2rem; text-align: center; color: #fff; font: 700 1.35rem/1 var(--schmal); font-variant-numeric: tabular-nums; }
+.li-rand { display: grid; grid-template-columns: 4.1rem repeat(4, minmax(0, 1fr)) auto; gap: 0.3rem; align-items: center; }
+.li-rand span { color: var(--p-kreide); font: 600 1rem/1.15 var(--schmal); }
+.li-rand span b { display: block; color: var(--p-text); font: 700 1.25rem/1.1 var(--schmal); font-variant-numeric: tabular-nums; }
+.li-rand button { padding: 0 0.2rem; }
+.li-rand .li-hoer { padding: 0 0.6rem; }
+.li-mehr { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
+.li-mehr label { flex: 1 1 100%; display: flex; align-items: center; gap: 0.6rem; color: var(--p-kreide); font: 600 1rem var(--schmal); }
+.li-mehr input { flex: 1; min-width: 0; min-height: 44px; padding: 0 0.7rem; border: 2px solid var(--p-linie); border-radius: 10px; background: var(--p-flaeche); color: var(--p-text); font: 700 1.15rem var(--schmal); }
+.li-mehr button { flex: 1; }
+.li-leer { margin: auto; padding: 1rem; max-width: 26rem; text-align: center; color: var(--p-kreide); grid-row: 4; }
+.li-leer b { display: block; margin-bottom: 0.3rem; color: var(--p-text); font: 700 1.5rem/1.15 var(--schmal); }
+.li-fuss { grid-row: 5; display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.5rem; padding-bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+.li-fuss button { flex: 1 1 auto; min-height: 50px; }
+.li-fuss .li-plus { background: var(--p-text); color: var(--tinte); }
+/* Fragen und Fortschritt */
+.li-frage { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 1rem; background: rgba(0, 0, 0, 0.6); }
+.li-frage > div { width: min(100%, 460px); max-height: 100%; overflow: auto; padding: 1.1rem; border-radius: 14px; background: var(--p-boden); box-shadow: 0 0 0 2px var(--p-linie); }
+.li-frage h2 { margin-bottom: 0.6rem; font: 700 1.5rem/1.1 var(--schmal); }
+.li-frage p { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
+.li-antworten { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.li-antworten button { flex: 1 1 auto; min-height: 50px; }
+.li-haken { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+.li-haken input { flex: none; width: 24px; height: 24px; accent-color: var(--rot); }
+.li-frage .li-wartet { margin: 0; text-align: center; font: 700 1.25rem var(--schmal); }
+.li-balken { height: 8px; margin-top: 0.8rem; border-radius: 4px; overflow: hidden; background: var(--p-tief); }
+.li-balken i { display: block; height: 100%; background: var(--akzent); transform-origin: left; }
+
+/* Schmales Handy */
+@media (max-width: 359.98px) {
+  .lieder button { padding: 0 0.4rem; }
+  .li-lied { padding-left: 0.35rem; padding-right: 0.35rem; }
+  .li-lauf { gap: 0.25rem; }
+  .li-stelle { min-width: 3.6rem; font-size: 1.2rem; }
+  .li-rand { grid-template-columns: 3.4rem repeat(4, minmax(0, 1fr)) auto; gap: 0.2rem; }
+  .li-rand button, .li-rand .li-hoer { padding: 0 0.3rem; }
+  .li-schieb { width: 40px; }
+  .li-fuss { gap: 0.35rem; }
+}
+@media (min-width: 700px) {
+  .li-mehr label { flex: 1 1 14rem; }
+  .li-mehr button { flex: none; }
+  .li-rand { grid-template-columns: 4.1rem repeat(4, 5rem) auto 1fr; }
+  .li-fuss button { flex: none; padding: 0 1.2rem; }
+}
+/* Handy quer: links die Lieder über die ganze Höhe, rechts Titel und Knöpfe; der Ablauf-Streifen entfällt */
+@media (orientation: landscape) and (max-height: 499.98px) {
+  .lieder[open] { grid-template-columns: minmax(0, 1fr) 224px; grid-template-rows: auto auto minmax(0, 1fr); }
+  .li-liste, .li-leer { grid-column: 1; grid-row: 1 / -1; }
+  .li-liste { max-width: none; padding-top: max(0.6rem, env(safe-area-inset-top)); padding-right: 0; padding-bottom: max(0.6rem, env(safe-area-inset-bottom)); }
+  .li-kopf, .li-summe, .li-fuss { grid-column: 2; }
+  .li-kopf { flex-wrap: wrap; }
+  .li-kopf h2 { order: -1; flex: 1 1 100%; }
+  .li-kopf .primaer { flex: 1; }
+  .li-streifen { display: none; }
+  .li-summe { grid-row: 2; margin: 0; }
+  .li-fuss { grid-row: 3; align-self: end; }
+  .li-fuss button { flex: 1 1 100%; min-width: 0; min-height: 44px; padding: 0 0.4rem; }
+  .offen .li-welle { height: 70px; }
+}
+/* Kleines Handy hochkant */
+@media (orientation: portrait) and (max-height: 700px) {
+  .li-streifen button { min-height: 36px; }
+  .li-summe { margin-top: 0.2rem; margin-bottom: 0.25rem; }
+  .li-fuss button { min-height: 44px; }
+  .offen .li-welle { height: 72px; }
+}
